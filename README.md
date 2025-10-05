@@ -56,15 +56,15 @@ handler.
 ```bash
 # Terminal 1
 GOCACHE=$(pwd)/.gocache GOMODCACHE=$(pwd)/.gomodcache \
-go run ./examples/raft-kv --id node1 --http :8081 --peers node2=:8082,node3=:8083 --v
+go run ./examples/raft-kv --id node1 --http :8081 --peers node2=:8082,node3=:8083 --verbose
 
 # Terminal 2
 GOCACHE=$(pwd)/.gocache GOMODCACHE=$(pwd)/.gomodcache \
-go run ./examples/raft-kv --id node2 --http :8082 --peers node1=:8081,node3=:8083 --v
+go run ./examples/raft-kv --id node2 --http :8082 --peers node1=:8081,node3=:8083 --verbose
 
 # Terminal 3
 GOCACHE=$(pwd)/.gocache GOMODCACHE=$(pwd)/.gomodcache \
-go run ./examples/raft-kv --id node3 --http :8083 --peers node1=:8081,node2=:8082 --v
+go run ./examples/raft-kv --id node3 --http :8083 --peers node1=:8081,node2=:8082 --verbose
 ```
 
 Each instance listens on the provided `--http` address for both the Raft RPCs

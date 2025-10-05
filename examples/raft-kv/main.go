@@ -59,7 +59,7 @@ func main() {
 		peerFlag    = flag.String("peers", "", "comma-separated peer definitions (id=addr or id:addr)")
 		backendType = flag.String("backend", "memory", "storage backend: memory|bolt|badger")
 		dataDir     = flag.String("data", "", "data directory for persistent backends")
-		verboseLog  = flag.Bool("v", false, "enable debug logging")
+		verboseLog  = flag.Bool("verbose", false, "enable debug logging")
 	)
 	flag.Parse()
 

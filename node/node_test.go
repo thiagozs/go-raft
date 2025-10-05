@@ -140,6 +140,42 @@ func TestLogReplication(t *testing.T) {
 	cluster.waitForAllApplied(t, "alpha", []byte("beta"))
 }
 
+func TestFollowerGetReturnsReplicatedValue(t *testing.T) {
+	cluster := newCluster(t, []string{"n1", "n2", "n3"})
+	leader := cluster.leader(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	if err := leader.n.Set(ctx, "k", []byte("v")); err != nil {
+		t.Fatalf("set failed: %v", err)
+	}
+
+	cluster.waitForAllApplied(t, "k", []byte("v"))
+
+	var follower *clusterNode
+	for id, node := range cluster.nodes {
+		if id != leader.id {
+			follower = node
+			break
+		}
+	}
+	if follower == nil {
+		t.Fatal("expected follower node")
+	}
+
+	readCtx, readCancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer readCancel()
+
+	value, err := follower.n.Get(readCtx, "k")
+	if err != nil {
+		t.Fatalf("follower get failed: %v", err)
+	}
+	if string(value) != "v" {
+		t.Fatalf("unexpected follower value: got %q want %q", value, "v")
+	}
+}
+
 func TestLeaderReelection(t *testing.T) {
 	cluster := newCluster(t, []string{"n1", "n2", "n3"})
 	leader := cluster.leader(t)

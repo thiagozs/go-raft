@@ -443,18 +443,18 @@ func (n *Node) Get(ctx context.Context, key string) ([]byte, error) {
 	commit := n.commitIndex
 	n.mu.RUnlock()
 
-	if state != Leader {
+	switch state {
+	case Leader, Follower:
+		if lastApplied < commit {
+			// ensure local state is caught up to the committed log
+			if err := n.waitForApply(ctx, commit); err != nil {
+				return nil, err
+			}
+		}
+		return n.backend.Get(ctx, key)
+	default:
 		return nil, ErrNotLeader{LeaderID: leader}
 	}
-
-	if lastApplied < commit {
-		// ensure we are caught up before answering the read
-		if err := n.waitForApply(ctx, commit); err != nil {
-			return nil, err
-		}
-	}
-
-	return n.backend.Get(ctx, key)
 }
 
 // AddPeer proposes adding a new peer with the given address.
@@ -988,19 +988,24 @@ func (n *Node) waitForApply(ctx context.Context, index uint64) error {
 		return nil
 	}
 
-	future := &future{done: make(chan error, 1)}
-	n.pending[index] = future
+	pendingFuture, exists := n.pending[index]
+	if !exists {
+		pendingFuture = &future{done: make(chan error, 1)}
+		n.pending[index] = pendingFuture
+	}
 	n.mu.Unlock()
-	defer func() {
-		n.mu.Lock()
-		if cur, ok := n.pending[index]; ok && cur == future {
-			delete(n.pending, index)
-		}
-		n.mu.Unlock()
-	}()
+	if !exists {
+		defer func() {
+			n.mu.Lock()
+			if cur, ok := n.pending[index]; ok && cur == pendingFuture {
+				delete(n.pending, index)
+			}
+			n.mu.Unlock()
+		}()
+	}
 
 	select {
-	case err := <-future.done:
+	case err := <-pendingFuture.done:
 		return err
 	case <-ctx.Done():
 		return ctx.Err()
