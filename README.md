@@ -1,4 +1,4 @@
-# raftsync
+# go-raft: Raft consensus algorithm for distributed coordination and fault-tolerant state replication
 
 `raftsync` is a production-oriented Go implementation of the Raft consensus
 algorithm focused on pluggable storage backends, transport abstraction, and
@@ -42,10 +42,6 @@ raftsync/
 cd raftsync
 GOCACHE=$(pwd)/.gocache GOMODCACHE=$(pwd)/.gomodcache go test ./...
 ```
-
-The repository uses local module and build caches in the commands above to make
-sandbox execution deterministic, but any standard Go toolchain _>= 1.22_ with
-network access can build the project.
 
 ### Running the example cluster
 
